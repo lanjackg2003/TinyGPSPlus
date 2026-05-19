@@ -1,5 +1,5 @@
 /*
-TinyGPS++ - a small GPS library for Arduino providing universal NMEA parsing
+TinyGPS++ - a small GPS library providing universal NMEA parsing
 Based on work by and "distanceBetween" and "courseTo" courtesy of Maarten Lamers.
 Suggestion to add satellites, courseTo(), and cardinal() by Matt Monson.
 Location precision improvements suggested by Wayne Holder.
@@ -26,22 +26,20 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <string.h>
 #include <ctype.h>
 #include <stdlib.h>
+#include <math.h>
 
 #define _RMCterm "RMC"
 #define _GGAterm "GGA"
 
-#if !defined(ARDUINO) && !defined(__AVR__)
-// Alternate implementation of millis() that relies on std
-unsigned long millis()
-{
-    static auto start_time = std::chrono::high_resolution_clock::now();
-
-    auto end_time = std::chrono::high_resolution_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end_time - start_time);
-
-    return static_cast<unsigned long>(duration.count());
-}
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
 #endif
+#define _GPS_TWO_PI (2.0 * M_PI)
+#define _GPS_RAD_PER_DEG (M_PI / 180.0)
+#define _GPS_DEG_PER_RAD (180.0 / M_PI)
+#define _GPS_RADIANS(deg) ((deg) * _GPS_RAD_PER_DEG)
+#define _GPS_DEGREES(rad) ((rad) * _GPS_DEG_PER_RAD)
+#define _GPS_SQ(x) ((x) * (x))
 
 TinyGPSPlus::TinyGPSPlus()
   :  parity(0)
@@ -172,7 +170,7 @@ bool TinyGPSPlus::endOfTermHandler()
   // If it's the checksum term, and the checksum checks out, commit
   if (isChecksumTerm)
   {
-    byte checksum = 16 * fromHex(term[0]) + fromHex(term[1]);
+    uint8_t checksum = (uint8_t)(16 * fromHex(term[0]) + fromHex(term[1]));
     if (checksum == parity)
     {
       passedChecksumCount++;
@@ -304,18 +302,18 @@ double TinyGPSPlus::distanceBetween(double lat1, double long1, double lat2, doub
   // distance computation for hypothetical sphere of radius 6371009 meters.
   // Because Earth is no exact sphere, rounding errors may be up to 0.5%.
   // Courtesy of Maarten Lamers
-  double delta = radians(long1-long2);
+  double delta = _GPS_RADIANS(long1-long2);
   double sdlong = sin(delta);
   double cdlong = cos(delta);
-  lat1 = radians(lat1);
-  lat2 = radians(lat2);
+  lat1 = _GPS_RADIANS(lat1);
+  lat2 = _GPS_RADIANS(lat2);
   double slat1 = sin(lat1);
   double clat1 = cos(lat1);
   double slat2 = sin(lat2);
   double clat2 = cos(lat2);
   delta = (clat1 * slat2) - (slat1 * clat2 * cdlong);
-  delta = sq(delta);
-  delta += sq(clat2 * sdlong);
+  delta = _GPS_SQ(delta);
+  delta += _GPS_SQ(clat2 * sdlong);
   delta = sqrt(delta);
   double denom = (slat1 * slat2) + (clat1 * clat2 * cdlong);
   delta = atan2(delta, denom);
@@ -328,18 +326,18 @@ double TinyGPSPlus::courseTo(double lat1, double long1, double lat2, double long
   // both specified as signed decimal-degrees latitude and longitude.
   // Because Earth is no exact sphere, calculated course may be off by a tiny fraction.
   // Courtesy of Maarten Lamers
-  double dlon = radians(long2-long1);
-  lat1 = radians(lat1);
-  lat2 = radians(lat2);
+  double dlon = _GPS_RADIANS(long2-long1);
+  lat1 = _GPS_RADIANS(lat1);
+  lat2 = _GPS_RADIANS(lat2);
   double a1 = sin(dlon) * cos(lat2);
   double a2 = sin(lat1) * cos(lat2) * cos(dlon);
   a2 = cos(lat1) * sin(lat2) - a2;
   a2 = atan2(a1, a2);
   if (a2 < 0.0)
   {
-    a2 += TWO_PI;
+    a2 += _GPS_TWO_PI;
   }
-  return degrees(a2);
+  return _GPS_DEGREES(a2);
 }
 
 const char *TinyGPSPlus::cardinal(double course)

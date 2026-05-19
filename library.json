@@ -2,7 +2,7 @@
   "name": "TinyGPSPlus",
   "version": "1.1.0",
   "keywords": "gps,NMEA",
-  "description": "A tiny, customizable Arduino NMEA parsing library",
+  "description": "A tiny, customizable NMEA parsing library (Arduino, FreeRTOS, or host C++)",
   "repository":
   {
     "type": "git",
@@ -17,6 +17,6 @@
        "maintainer": true
     }
   ],
-  "frameworks": "arduino",
+  "frameworks": ["arduino", "espidf"],
   "platforms": "*"
 }
