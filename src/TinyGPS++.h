@@ -237,7 +237,13 @@ public:
   TinyGPSCourse course;
   TinyGPSAltitude altitude;
   TinyGPSInteger satellites;
+  /**
+   * Horizontal dilution of precision from NMEA GSA field 16 only
+   * (Communication Protocol v1.0 field B8). GGA HDOP is ignored.
+   */
   TinyGPSHDOP hdop;
+  /** GSA fix type: 1=no fix, 2=2D, 3=3D (0 if never received). */
+  TinyGPSInteger gsaFixType;
 
   static const char *libraryVersion() { return _GPS_VERSION; }
 
@@ -254,7 +260,7 @@ public:
   uint32_t passedChecksum()   const { return passedChecksumCount; }
 
 private:
-  enum {GPS_SENTENCE_GGA, GPS_SENTENCE_RMC, GPS_SENTENCE_OTHER};
+  enum {GPS_SENTENCE_GGA, GPS_SENTENCE_RMC, GPS_SENTENCE_GSA, GPS_SENTENCE_OTHER};
 
   // parsing state variables
   uint8_t parity;

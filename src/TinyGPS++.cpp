@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define _RMCterm "RMC"
 #define _GGAterm "GGA"
+#define _GSAterm "GSA"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -197,6 +198,10 @@ bool TinyGPSPlus::endOfTermHandler()
           altitude.commit();
         }
         satellites.commit();
+        /* Protocol B8: HDOP comes from GSA only — do not commit GGA HDOP. */
+        break;
+      case GPS_SENTENCE_GSA:
+        gsaFixType.commit();
         hdop.commit();
         break;
       }
@@ -222,6 +227,8 @@ bool TinyGPSPlus::endOfTermHandler()
       curSentenceType = GPS_SENTENCE_RMC;
     else if (term[0] == 'G' && strchr("PNABL", term[1]) != NULL && !strcmp(term + 2, _GGAterm))
       curSentenceType = GPS_SENTENCE_GGA;
+    else if (term[0] == 'G' && strchr("PNABL", term[1]) != NULL && !strcmp(term + 2, _GSAterm))
+      curSentenceType = GPS_SENTENCE_GSA;
     else
       curSentenceType = GPS_SENTENCE_OTHER;
 
@@ -275,14 +282,17 @@ bool TinyGPSPlus::endOfTermHandler()
     case COMBINE(GPS_SENTENCE_GGA, 7): // Satellites used (GGA)
       satellites.set(term);
       break;
-    case COMBINE(GPS_SENTENCE_GGA, 8): // HDOP
-      hdop.set(term);
-      break;
     case COMBINE(GPS_SENTENCE_GGA, 9): // Altitude (GGA)
       altitude.set(term);
       break;
     case COMBINE(GPS_SENTENCE_RMC, 12):
       location.newFixMode = (TinyGPSLocation::Mode)term[0];
+      break;
+    case COMBINE(GPS_SENTENCE_GSA, 2): // Fix type: 1=none, 2=2D, 3=3D
+      gsaFixType.set(term);
+      break;
+    case COMBINE(GPS_SENTENCE_GSA, 16): // HDOP (protocol B8 — GSA only)
+      hdop.set(term);
       break;
   }
 
